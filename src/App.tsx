@@ -30,8 +30,7 @@ import { BoxoSdkProvider, useBoxoSdk } from "./context/BoxoSdkContext";
  */
 
 function AppContent() {
-  const { status, config, error } = useBoxoSdk();
-  const theme = config?.theme ?? "light";
+  const { status, error, theme } = useBoxoSdk();
 
   return (
     <div className={`app-container theme-${theme}`}>
