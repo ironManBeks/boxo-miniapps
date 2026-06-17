@@ -1,0 +1,251 @@
+/* === Reset === */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family:
+    -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue",
+    Arial, sans-serif;
+  line-height: 1.5;
+  color: var(--text-primary);
+  background-color: var(--bg-primary);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* === Theme variables === */
+:root,
+.theme-light {
+  --bg-primary: #f8f9fa;
+  --bg-card: #ffffff;
+  --text-primary: #1a1a1a;
+  --text-secondary: #6c757d;
+  --border-color: #e9ecef;
+  --accent: #2563eb;
+  --accent-hover: #1d4ed8;
+}
+
+.theme-dark {
+  --bg-primary: #0f172a;
+  --bg-card: #1e293b;
+  --text-primary: #e2e8f0;
+  --text-secondary: #94a3b8;
+  --border-color: #334155;
+  --accent: #3b82f6;
+  --accent-hover: #60a5fa;
+}
+
+/* === Layout === */
+.app-container {
+  max-width: 480px;
+  margin: 0 auto;
+  padding: 0 16px;
+  min-height: 100vh;
+}
+
+.app-header {
+  padding: 16px 0;
+  border-bottom: 1px solid var(--border-color);
+  margin-bottom: 16px;
+}
+
+.app-header h1 {
+  font-size: 1.25rem;
+  font-weight: 600;
+}
+
+/* === Placeholder text === */
+.placeholder-text {
+  color: var(--text-secondary);
+  font-size: 0.875rem;
+  padding: 24px 0;
+}
+
+.placeholder-text code {
+  background: var(--border-color);
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-size: 0.8rem;
+}
+
+/* === Components (minimal starter styles) === */
+.miniapp-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  margin-bottom: 8px;
+  background: var(--bg-card);
+  cursor: pointer;
+  transition: border-color 0.15s;
+}
+
+.miniapp-card:active {
+  border-color: var(--accent);
+}
+
+.miniapp-card__icon {
+  font-size: 2rem;
+  flex-shrink: 0;
+}
+
+.miniapp-card__name {
+  font-weight: 500;
+}
+
+.search-bar {
+  margin-bottom: 12px;
+}
+
+.search-bar input {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  font-size: 0.875rem;
+  outline: none;
+  background: var(--bg-card);
+  color: var(--text-primary);
+}
+
+.search-bar input:focus {
+  border-color: var(--accent);
+}
+
+.category-filter {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding: 8px 0;
+  -webkit-overflow-scrolling: touch;
+}
+
+.category-filter::-webkit-scrollbar {
+  display: none;
+}
+
+.category-filter button {
+  flex-shrink: 0;
+  padding: 6px 12px;
+  border: 1px solid var(--border-color);
+  border-radius: 16px;
+  background: var(--bg-card);
+  color: var(--text-primary);
+  font-size: 0.75rem;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+
+.category-filter button.active {
+  background: var(--accent);
+  color: #ffffff;
+  border-color: var(--accent);
+}
+
+.status-badge {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 12px;
+  font-size: 0.7rem;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+}
+
+.status-badge--available {
+  background: #d1fae5;
+  color: #065f46;
+}
+
+.status-badge--maintenance {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.status-badge--coming_soon {
+  background: #e2e8f0;
+  color: #475569;
+}
+
+.empty-state,
+.loading-state,
+.error-state {
+  text-align: center;
+  padding: 48px 16px;
+  color: var(--text-secondary);
+}
+
+.error-state button {
+  margin-top: 12px;
+  padding: 8px 16px;
+  border: 1px solid #dc3545;
+  border-radius: 6px;
+  background: transparent;
+  color: #dc3545;
+  cursor: pointer;
+}
+
+/* === Permission Dialog (starter) === */
+.permission-dialog {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.5);
+  padding: 24px;
+}
+
+.permission-dialog h3 {
+  color: #ffffff;
+  margin-bottom: 16px;
+}
+
+.permission-dialog ul {
+  list-style: none;
+  color: #e2e8f0;
+  margin-bottom: 16px;
+}
+
+.permission-dialog button {
+  padding: 8px 20px;
+  border: none;
+  border-radius: 6px;
+  margin: 0 8px;
+  cursor: pointer;
+}
+
+/* === Miniapp Launcher states === */
+.miniapp-launcher {
+  padding: 16px;
+  border-radius: 8px;
+  margin-top: 16px;
+  text-align: center;
+}
+
+.miniapp-launcher--launching {
+  background: #dbeafe;
+  color: #1e40af;
+}
+
+.miniapp-launcher--running {
+  background: #d1fae5;
+  color: #065f46;
+}
+
+.miniapp-launcher--suspended {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.miniapp-launcher--error {
+  background: #fee2e2;
+  color: #991b1b;
+}
