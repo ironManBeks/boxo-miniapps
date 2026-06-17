@@ -1,6 +1,7 @@
 import { Routes, Route } from "react-router-dom";
 import MiniappListPage from "./pages/MiniappListPage";
 import MiniappDetailPage from "./pages/MiniappDetailPage";
+import { BoxoSdkProvider, useBoxoSdk } from "./context/BoxoSdkContext";
 
 /**
  * TODO (candidate):
@@ -28,9 +29,17 @@ import MiniappDetailPage from "./pages/MiniappDetailPage";
  *      (the app should still show miniapps, just without SDK features).
  */
 
-function App() {
+function AppContent() {
+  const { status, config, error } = useBoxoSdk();
+  const theme = config?.theme ?? "light";
+
   return (
-    <div className="app-container">
+    <div className={`app-container theme-${theme}`}>
+      {status === "degraded" && (
+        <div className="sdk-banner sdk-banner--warning" role="status">
+          Running without host SDK features. {error}
+        </div>
+      )}
       <header className="app-header">
         <h1>Boxo Miniapp Hub</h1>
       </header>
@@ -41,6 +50,14 @@ function App() {
         </Routes>
       </main>
     </div>
+  );
+}
+
+function App() {
+  return (
+    <BoxoSdkProvider>
+      <AppContent />
+    </BoxoSdkProvider>
   );
 }
 

@@ -58,6 +58,20 @@ body {
   font-weight: 600;
 }
 
+.sdk-banner {
+  margin: 12px 0;
+  padding: 10px 12px;
+  border-radius: 8px;
+  font-size: 0.8125rem;
+  line-height: 1.4;
+}
+
+.sdk-banner--warning {
+  background: #fef3c7;
+  color: #92400e;
+  border: 1px solid #fcd34d;
+}
+
 /* === Placeholder text === */
 .placeholder-text {
   color: var(--text-secondary);
