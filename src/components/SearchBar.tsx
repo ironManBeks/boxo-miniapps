@@ -15,14 +15,23 @@ function SearchBar({
   onChange,
   placeholder = "Search miniapps...",
 }: SearchBarProps) {
+  const inputId = "miniapp-search";
+
   return (
-    <div className="search-bar">
-      <input
-        type="text"
-        placeholder={placeholder}
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-      />
+    <div className="search-bar" role="search">
+      <label htmlFor={inputId}>Search miniapps</label>
+      <div className="search-bar__field">
+        <input
+          id={inputId}
+          type="search"
+          placeholder={placeholder}
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+          aria-label="Search miniapps by name or description"
+          autoComplete="off"
+          enterKeyHint="search"
+        />
+      </div>
     </div>
   );
 }
