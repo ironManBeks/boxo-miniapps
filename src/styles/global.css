@@ -111,6 +111,62 @@ body {
   font-size: 0.8rem;
 }
 
+/* === Miniapp list page === */
+.miniapp-list-page h2 {
+  font-size: 1.125rem;
+  font-weight: 600;
+  margin-bottom: 12px;
+}
+
+.miniapp-list-page__count {
+  font-size: 0.8125rem;
+  color: var(--text-secondary);
+  margin-bottom: 12px;
+}
+
+.miniapp-list {
+  list-style: none;
+}
+
+.miniapp-list__link {
+  display: block;
+  text-decoration: none;
+  color: inherit;
+}
+
+.miniapp-list__link .miniapp-card {
+  margin-bottom: 8px;
+  cursor: pointer;
+}
+
+.miniapp-list-page__load-more {
+  display: flex;
+  justify-content: center;
+  padding: 16px 0 24px;
+}
+
+.miniapp-list-page__load-more button {
+  min-width: 140px;
+  padding: 10px 16px;
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  background: var(--bg-card);
+  color: var(--text-primary);
+  font-size: 0.875rem;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.miniapp-list-page__load-more button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.miniapp-list-page__load-more button:not(:disabled):hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
 /* === Components (minimal starter styles) === */
 .miniapp-card {
   display: flex;

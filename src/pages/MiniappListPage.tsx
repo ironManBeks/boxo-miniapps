@@ -1,3 +1,10 @@
+import { Link } from "react-router-dom";
+import MiniappCard from "../components/MiniappCard";
+import LoadingState from "../components/LoadingState";
+import ErrorState from "../components/ErrorState";
+import EmptyState from "../components/EmptyState";
+import { usePaginatedMiniapps } from "../hooks/usePaginatedMiniapps";
+
 /**
  * TODO (candidate):
  *
@@ -36,13 +43,67 @@
  */
 
 function MiniappListPage() {
+  const { items, total, hasMore, status, error, loadMore, retry } =
+    usePaginatedMiniapps();
+
+  const isInitialLoading = status === "loading" && items.length === 0;
+  const isLoadingMore = status === "loading-more";
+
+  if (isInitialLoading) {
+    return (
+      <div className="miniapp-list-page">
+        <h2>Miniapps</h2>
+        <LoadingState />
+      </div>
+    );
+  }
+
+  if (status === "error" && items.length === 0) {
+    return (
+      <div className="miniapp-list-page">
+        <h2>Miniapps</h2>
+        <ErrorState message={error ?? undefined} onRetry={retry} />
+      </div>
+    );
+  }
+
   return (
     <div className="miniapp-list-page">
       <h2>Miniapps</h2>
-      <p className="placeholder-text">
-        Implement the miniapp catalog here. See the TODO comments above for
-        requirements.
-      </p>
+
+      {items.length === 0 ? (
+        <EmptyState message="No miniapps found." />
+      ) : (
+        <>
+          <p className="miniapp-list-page__count">
+            Showing {items.length} of {total}
+          </p>
+          <ul className="miniapp-list">
+            {items.map((miniapp) => (
+              <li key={miniapp.id}>
+                <Link
+                  to={`/miniapps/${miniapp.id}`}
+                  className="miniapp-list__link"
+                >
+                  <MiniappCard miniapp={miniapp} />
+                </Link>
+              </li>
+            ))}
+          </ul>
+
+          {status === "error" && (
+            <ErrorState message={error ?? undefined} onRetry={retry} />
+          )}
+
+          {hasMore && (
+            <div className="miniapp-list-page__load-more">
+              <button type="button" onClick={loadMore} disabled={isLoadingMore}>
+                {isLoadingMore ? "Loading more..." : "Load more"}
+              </button>
+            </div>
+          )}
+        </>
+      )}
     </div>
   );
 }
