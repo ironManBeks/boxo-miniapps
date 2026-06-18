@@ -1,6 +1,7 @@
 import { Routes, Route } from "react-router-dom";
 import MiniappListPage from "./pages/MiniappListPage";
 import MiniappDetailPage from "./pages/MiniappDetailPage";
+import SdkDegradedBoundary from "./components/SdkDegradedBoundary";
 import { BoxoSdkProvider, useBoxoSdk } from "./context/BoxoSdkContext";
 
 /**
@@ -30,24 +31,21 @@ import { BoxoSdkProvider, useBoxoSdk } from "./context/BoxoSdkContext";
  */
 
 function AppContent() {
-  const { status, error, theme } = useBoxoSdk();
+  const { theme } = useBoxoSdk();
 
   return (
     <div className={`app-container theme-${theme}`}>
-      {status === "degraded" && (
-        <div className="sdk-banner sdk-banner--warning" role="status">
-          Running without host SDK features. {error}
-        </div>
-      )}
-      <header className="app-header">
-        <h1>Boxo Miniapp Hub</h1>
-      </header>
-      <main>
-        <Routes>
-          <Route path="/" element={<MiniappListPage />} />
-          <Route path="/miniapps/:id" element={<MiniappDetailPage />} />
-        </Routes>
-      </main>
+      <SdkDegradedBoundary>
+        <header className="app-header">
+          <h1>Boxo Miniapp Hub</h1>
+        </header>
+        <main>
+          <Routes>
+            <Route path="/" element={<MiniappListPage />} />
+            <Route path="/miniapps/:id" element={<MiniappDetailPage />} />
+          </Routes>
+        </main>
+      </SdkDegradedBoundary>
     </div>
   );
 }

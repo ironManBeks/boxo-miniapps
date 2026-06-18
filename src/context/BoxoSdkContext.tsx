@@ -17,6 +17,7 @@
 import {
   createContext,
   useContext,
+  useCallback,
   useEffect,
   useMemo,
   useRef,
@@ -31,7 +32,7 @@ import {
   MiniappLaunchContext,
   SdkConfig,
 } from "../types/miniapp";
-import { getSdkInitPromise } from "../sdk/sdkInit";
+import { getSdkInitPromise, resetSdkInit } from "../sdk/sdkInit";
 import { mockBoxoSdk } from "../sdk/mockBoxoSdk";
 
 export type SdkStatus = "initializing" | "ready" | "degraded";
@@ -45,6 +46,7 @@ interface BoxoSdkContextValue {
   launchContext: MiniappLaunchContext | null;
   setLaunchContext: Dispatch<SetStateAction<MiniappLaunchContext | null>>;
   pendingDeeplink: DeeplinkPayload | null;
+  retryInit: () => void;
 }
 
 const BoxoSdkContext = createContext<BoxoSdkContextValue | null>(null);
@@ -76,30 +78,46 @@ export function BoxoSdkProvider({ children }: { children: ReactNode }) {
 
   launchContextRef.current = launchContext;
 
+  const applyInitSuccess = useCallback((sdkConfig: SdkConfig) => {
+    setConfig(sdkConfig);
+    setTheme(sdkConfig.theme);
+    setStatus("ready");
+    setError(null);
+  }, []);
+
+  const applyInitFailure = useCallback((err: unknown) => {
+    const message =
+      err instanceof Error ? err.message : "SDK initialization failed";
+    setConfig(null);
+    setStatus("degraded");
+    setError(message);
+  }, []);
+
   useEffect(() => {
     let cancelled = false;
 
     getSdkInitPromise()
       .then((sdkConfig) => {
-        if (cancelled) return;
-        setConfig(sdkConfig);
-        setTheme(sdkConfig.theme);
-        setStatus("ready");
-        setError(null);
+        if (!cancelled) applyInitSuccess(sdkConfig);
       })
       .catch((err: unknown) => {
-        if (cancelled) return;
-        const message =
-          err instanceof Error ? err.message : "SDK initialization failed";
-        setConfig(null);
-        setStatus("degraded");
-        setError(message);
+        if (!cancelled) applyInitFailure(err);
       });
 
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [applyInitSuccess, applyInitFailure]);
+
+  const retryInit = useCallback(() => {
+    resetSdkInit();
+    setStatus("initializing");
+    setError(null);
+
+    getSdkInitPromise()
+      .then(applyInitSuccess)
+      .catch(applyInitFailure);
+  }, [applyInitSuccess, applyInitFailure]);
 
   const isInitialized = status === "ready";
 
@@ -157,6 +175,7 @@ export function BoxoSdkProvider({ children }: { children: ReactNode }) {
       launchContext,
       setLaunchContext,
       pendingDeeplink,
+      retryInit,
     }),
     [
       status,
@@ -166,6 +185,7 @@ export function BoxoSdkProvider({ children }: { children: ReactNode }) {
       theme,
       launchContext,
       pendingDeeplink,
+      retryInit,
     ],
   );
 

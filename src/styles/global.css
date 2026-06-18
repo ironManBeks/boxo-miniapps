@@ -72,6 +72,31 @@ body {
   border: 1px solid #fcd34d;
 }
 
+.sdk-banner__message {
+  margin-bottom: 6px;
+}
+
+.sdk-banner__detail {
+  font-size: 0.75rem;
+  opacity: 0.9;
+  margin-bottom: 8px;
+}
+
+.sdk-banner__retry {
+  padding: 6px 12px;
+  border: 1px solid #d97706;
+  border-radius: 6px;
+  background: #fffbeb;
+  color: #92400e;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.sdk-banner__retry:hover {
+  background: #fef3c7;
+}
+
 /* === Placeholder text === */
 .placeholder-text {
   color: var(--text-secondary);

@@ -38,3 +38,8 @@ export function getSdkInitPromise(): Promise<SdkConfig> {
   }
   return sdkInitPromise;
 }
+
+/** Clears the cached init promise so a manual retry can run again. */
+export function resetSdkInit(): void {
+  sdkInitPromise = null;
+}
