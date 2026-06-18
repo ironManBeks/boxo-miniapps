@@ -395,6 +395,82 @@ body {
   cursor: pointer;
 }
 
+/* === Miniapp detail page === */
+.miniapp-detail-page__back {
+  display: inline-block;
+  margin-bottom: 16px;
+  font-size: 0.875rem;
+  color: var(--accent);
+  text-decoration: none;
+}
+
+.miniapp-detail-page__back:hover {
+  text-decoration: underline;
+}
+
+.miniapp-detail-page__header {
+  display: flex;
+  gap: 16px;
+  align-items: flex-start;
+  margin-bottom: 16px;
+}
+
+.miniapp-detail-page__icon {
+  font-size: 2.5rem;
+  line-height: 1;
+}
+
+.miniapp-detail-page__header h2 {
+  font-size: 1.25rem;
+  font-weight: 600;
+  margin-bottom: 8px;
+}
+
+.miniapp-detail-page__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.8125rem;
+  color: var(--text-secondary);
+}
+
+.miniapp-detail-page__category {
+  text-transform: capitalize;
+}
+
+.miniapp-detail-page__description {
+  font-size: 0.9375rem;
+  line-height: 1.6;
+  color: var(--text-primary);
+  margin-bottom: 20px;
+}
+
+.miniapp-detail-page__details {
+  display: grid;
+  gap: 12px;
+}
+
+.miniapp-detail-page__details dt {
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: var(--text-secondary);
+  margin-bottom: 4px;
+}
+
+.miniapp-detail-page__details dd {
+  font-size: 0.875rem;
+  color: var(--text-primary);
+}
+
+.miniapp-detail-page__deeplink {
+  word-break: break-all;
+  font-family: ui-monospace, monospace;
+  font-size: 0.8125rem;
+}
+
 /* === Miniapp Launcher states === */
 .miniapp-launcher {
   padding: 16px;
