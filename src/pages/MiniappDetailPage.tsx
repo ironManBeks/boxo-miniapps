@@ -65,6 +65,7 @@ function MiniappDetailContent({ miniapp }: { miniapp: Miniapp }) {
     handleOpenClick,
     handlePermissionConfirm,
     handlePermissionCancel,
+    handleRetryPermissions,
     handleCloseMiniapp,
     handleRetryLaunch,
   } = useMiniappLaunch(miniapp);
@@ -164,7 +165,14 @@ function MiniappDetailContent({ miniapp }: { miniapp: Miniapp }) {
           className="miniapp-detail-page__alert miniapp-detail-page__alert--error"
           role="alert"
         >
-          {permissionBlock}
+          <p>{permissionBlock}</p>
+          <button
+            type="button"
+            className="miniapp-detail-page__alert-action"
+            onClick={handleRetryPermissions}
+          >
+            Try again
+          </button>
         </div>
       )}
 

@@ -185,6 +185,32 @@ export const mockBoxoSdk = {
   },
 
   /**
+   * Simulate opening a miniapp in the host webview.
+   * Throws on failure (~10% chance) to test launch error recovery.
+   */
+  launchMiniapp(miniappId: string): Promise<void> {
+    if (!initialized) {
+      return Promise.reject(
+        new Error("SDK_NOT_INITIALIZED: Call init() first"),
+      );
+    }
+
+    return new Promise((resolve, reject) => {
+      setTimeout(() => {
+        if (Math.random() < 0.1) {
+          reject(
+            new Error("LAUNCH_FAILED: Host could not open miniapp"),
+          );
+          return;
+        }
+
+        console.log(`[BoxoSDK] Launched miniapp: ${miniappId}`);
+        resolve();
+      }, 600);
+    });
+  },
+
+  /**
    * Notify the host that a miniapp's lifecycle state changed.
    */
   reportLifecycle(miniappId: string, state: MiniappLifecycle): void {

@@ -13,8 +13,6 @@ import {
   evaluatePermissions,
 } from "../utils/permissions";
 
-const LAUNCH_DELAY_MS = 600;
-
 interface UseMiniappLaunchResult {
   launchContext: MiniappLaunchContext | null;
   activeDeeplink: DeeplinkPayload | null;
@@ -27,6 +25,7 @@ interface UseMiniappLaunchResult {
   handleOpenClick: () => void;
   handlePermissionConfirm: () => void;
   handlePermissionCancel: () => void;
+  handleRetryPermissions: () => void;
   handleCloseMiniapp: () => void;
   handleRetryLaunch: () => void;
 }
@@ -119,7 +118,7 @@ export function useMiniappLaunch(miniapp: Miniapp): UseMiniappLaunchResult {
       mockBoxoSdk.reportLifecycle(miniapp.id, "launching");
 
       try {
-        await new Promise((resolve) => setTimeout(resolve, LAUNCH_DELAY_MS));
+        await mockBoxoSdk.launchMiniapp(miniapp.id);
 
         const running: MiniappLaunchContext = {
           ...launching,
@@ -159,7 +158,8 @@ export function useMiniappLaunch(miniapp: Miniapp): UseMiniappLaunchResult {
     if (
       launchInFlightRef.current ||
       launchContext?.lifecycle === "launching" ||
-      launchContext?.lifecycle === "running"
+      launchContext?.lifecycle === "running" ||
+      launchContext?.lifecycle === "suspended"
     ) {
       return false;
     }
@@ -198,7 +198,6 @@ export function useMiniappLaunch(miniapp: Miniapp): UseMiniappLaunchResult {
     }
 
     processedDeeplinkRef.current = deeplinkKey;
-    console.log({ pendingDeeplink });
     setActiveDeeplink(pendingDeeplink);
     clearPendingDeeplink();
 
@@ -264,10 +263,12 @@ export function useMiniappLaunch(miniapp: Miniapp): UseMiniappLaunchResult {
   const handlePermissionCancel = useCallback(() => {
     if (isRequestingPermissions) return;
     setShowPermissionDialog(false);
-    setPermissionBlock(
-      "Launch cancelled. Permissions are required to continue.",
-    );
   }, [isRequestingPermissions]);
+
+  const handleRetryPermissions = useCallback(() => {
+    setPermissionBlock(null);
+    setShowPermissionDialog(true);
+  }, []);
 
   const handleCloseMiniapp = useCallback(() => {
     updateLaunchContext(null);
@@ -296,6 +297,7 @@ export function useMiniappLaunch(miniapp: Miniapp): UseMiniappLaunchResult {
     handleOpenClick,
     handlePermissionConfirm,
     handlePermissionCancel,
+    handleRetryPermissions,
     handleCloseMiniapp,
     handleRetryLaunch,
   };
