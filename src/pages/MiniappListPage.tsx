@@ -1,5 +1,4 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
 import MiniappCard from "../components/MiniappCard";
 import SearchBar from "../components/SearchBar";
 import CategoryFilter from "../components/CategoryFilter";
@@ -107,7 +106,11 @@ function MiniappListPage() {
       {isInitialLoading && <LoadingState message={loadingMessage} />}
 
       {showFatalError && (
-        <ErrorState message={error ?? undefined} onRetry={retry} />
+        <ErrorState
+          title="Could not load miniapps"
+          message={error ?? undefined}
+          onRetry={retry}
+        />
       )}
 
       {showEmptyResults && (
@@ -130,18 +133,14 @@ function MiniappListPage() {
           <ul className="miniapp-list" aria-busy={isLoadingMore}>
             {items.map((miniapp) => (
               <li key={miniapp.id}>
-                <Link
-                  to={`/miniapps/${miniapp.id}`}
-                  className="miniapp-list__link"
-                >
-                  <MiniappCard miniapp={miniapp} />
-                </Link>
+                <MiniappCard miniapp={miniapp} />
               </li>
             ))}
           </ul>
 
           {showLoadMoreError && (
             <ErrorState
+              title="Could not load miniapps"
               variant="inline"
               message={error ?? undefined}
               onRetry={retry}
