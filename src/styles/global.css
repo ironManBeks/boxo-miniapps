@@ -97,6 +97,18 @@ body {
   background: #fef3c7;
 }
 
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
 /* === Placeholder text === */
 .placeholder-text {
   color: var(--text-secondary);
@@ -128,15 +140,8 @@ body {
   list-style: none;
 }
 
-.miniapp-list__link {
-  display: block;
-  text-decoration: none;
-  color: inherit;
-}
-
-.miniapp-list__link .miniapp-card {
+.miniapp-list li {
   margin-bottom: 8px;
-  cursor: pointer;
 }
 
 .miniapp-list-page__load-more {
@@ -170,32 +175,111 @@ body {
 /* === Components (minimal starter styles) === */
 .miniapp-card {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 12px;
   padding: 12px;
   border: 1px solid var(--border-color);
   border-radius: 8px;
-  margin-bottom: 8px;
   background: var(--bg-card);
+  text-decoration: none;
+  color: inherit;
   cursor: pointer;
-  transition: border-color 0.15s;
+  transition:
+    border-color 0.15s,
+    box-shadow 0.15s,
+    transform 0.1s;
+}
+
+@media (hover: hover) {
+  .miniapp-card:hover {
+    border-color: var(--accent);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+  }
 }
 
 .miniapp-card:active {
   border-color: var(--accent);
+  transform: scale(0.99);
+}
+
+.miniapp-card--unavailable {
+  opacity: 0.72;
+  background: var(--bg-primary);
+}
+
+.miniapp-card--unavailable .miniapp-card__icon {
+  filter: grayscale(0.6);
+}
+
+.miniapp-card--unavailable .miniapp-card__description,
+.miniapp-card--unavailable .miniapp-card__permissions {
+  opacity: 0.85;
 }
 
 .miniapp-card__icon {
   font-size: 2rem;
   flex-shrink: 0;
+  line-height: 1;
+}
+
+.miniapp-card__body {
+  flex: 1;
+  min-width: 0;
+}
+
+.miniapp-card__header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 4px;
 }
 
 .miniapp-card__name {
+  font-size: 0.9375rem;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.miniapp-card__meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+}
+
+.miniapp-card__category {
+  text-transform: capitalize;
+}
+
+.miniapp-card__rating {
   font-weight: 500;
+}
+
+.miniapp-card__description {
+  font-size: 0.8125rem;
+  color: var(--text-secondary);
+  line-height: 1.4;
+  margin-bottom: 6px;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.miniapp-card__permissions {
+  font-size: 0.75rem;
+  color: var(--text-secondary);
 }
 
 .search-bar {
   margin-bottom: 12px;
+}
+
+.search-bar__field {
+  position: relative;
 }
 
 .search-bar input {
@@ -211,6 +295,30 @@ body {
 
 .search-bar input:focus {
   border-color: var(--accent);
+}
+
+.search-bar__clear {
+  position: absolute;
+  top: 50%;
+  right: 8px;
+  transform: translateY(-50%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 1.25rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.search-bar__clear:hover {
+  color: var(--text-primary);
+  background: var(--border-color);
 }
 
 .category-filter {
@@ -316,6 +424,19 @@ body {
   to {
     transform: rotate(360deg);
   }
+}
+
+.empty-state__icon {
+  display: flex;
+  justify-content: center;
+  margin-bottom: 12px;
+  color: var(--text-secondary);
+  opacity: 0.75;
+}
+
+.empty-state__icon svg {
+  width: 48px;
+  height: 48px;
 }
 
 .empty-state__title,
@@ -430,6 +551,24 @@ body {
   border-radius: 4px;
   background: #fee2e2;
   color: #991b1b;
+}
+
+.permission-dialog__optional {
+  font-size: 0.6875rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: #e0e7ff;
+  color: #3730a3;
+}
+
+.permission-dialog__policy {
+  font-size: 0.8125rem;
+  color: var(--text-secondary);
+  line-height: 1.4;
+  margin-bottom: 20px;
 }
 
 .permission-dialog__item-description {
@@ -608,6 +747,22 @@ body {
   background: #fee2e2;
   color: #991b1b;
   border: 1px solid #fecaca;
+}
+
+.miniapp-detail-page__alert-action {
+  margin-top: 10px;
+  padding: 6px 12px;
+  border: 1px solid #fca5a5;
+  border-radius: 6px;
+  background: #ffffff;
+  color: #991b1b;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.miniapp-detail-page__alert-action:hover {
+  background: #fef2f2;
 }
 
 .miniapp-detail-page__alert--warning {

@@ -9,6 +9,13 @@ interface PermissionDialogProps {
   onCancel: () => void;
 }
 
+const FOCUSABLE_SELECTOR =
+  'button:not([disabled]), [href], input, select, textarea, [tabindex]:not([tabindex="-1"])';
+
+function getFocusableElements(container: HTMLElement): HTMLElement[] {
+  return Array.from(container.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR));
+}
+
 /**
  * TODO (candidate):
  *
@@ -28,22 +35,55 @@ function PermissionDialog({
   onConfirm,
   onCancel,
 }: PermissionDialogProps) {
-  const dialogRef = useRef<HTMLDivElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
+    const panel = panelRef.current;
+    if (!panel) return;
+
+    const previouslyFocused = document.activeElement as HTMLElement | null;
+    const previousOverflow = document.body.style.overflow;
+
+    document.body.style.overflow = "hidden";
+    panel.focus();
+
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape" && !isSubmitting) {
         onCancel();
+        return;
+      }
+
+      if (event.key !== "Tab") return;
+
+      const focusable = getFocusableElements(panel);
+      if (focusable.length === 0) return;
+
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
       }
     };
 
     document.addEventListener("keydown", handleKeyDown);
-    dialogRef.current?.focus();
 
     return () => {
       document.removeEventListener("keydown", handleKeyDown);
+      document.body.style.overflow = previousOverflow;
+      previouslyFocused?.focus();
     };
   }, [isSubmitting, onCancel]);
+
+  const handleBackdropClick = () => {
+    if (!isSubmitting) {
+      onCancel();
+    }
+  };
 
   return (
     <div
@@ -51,8 +91,15 @@ function PermissionDialog({
       role="dialog"
       aria-modal="true"
       aria-labelledby="permission-dialog-title"
+      aria-describedby="permission-dialog-policy"
+      onClick={handleBackdropClick}
     >
-      <div className="permission-dialog__panel" ref={dialogRef} tabIndex={-1}>
+      <div
+        className="permission-dialog__panel"
+        ref={panelRef}
+        tabIndex={-1}
+        onClick={(event) => event.stopPropagation()}
+      >
         <h3 id="permission-dialog-title">Permissions required</h3>
         <p className="permission-dialog__intro">
           {permissions.length === 1
@@ -66,9 +113,13 @@ function PermissionDialog({
               <li key={permission} className="permission-dialog__item">
                 <span className="permission-dialog__item-label">
                   {meta.label}
-                  {meta.critical && (
+                  {meta.critical ? (
                     <span className="permission-dialog__required">
                       Required
+                    </span>
+                  ) : (
+                    <span className="permission-dialog__optional">
+                      Optional
                     </span>
                   )}
                 </span>
@@ -79,6 +130,11 @@ function PermissionDialog({
             );
           })}
         </ul>
+        <p id="permission-dialog-policy" className="permission-dialog__policy">
+          All listed permissions are requested together. Required permissions
+          must be granted to open the miniapp; optional ones can be denied with
+          limited features.
+        </p>
         <div className="permission-dialog__actions">
           <button
             type="button"
@@ -93,6 +149,7 @@ function PermissionDialog({
             className="permission-dialog__button permission-dialog__button--primary"
             onClick={onConfirm}
             disabled={isSubmitting}
+            aria-busy={isSubmitting}
           >
             {isSubmitting ? "Requesting..." : "Allow & open"}
           </button>
