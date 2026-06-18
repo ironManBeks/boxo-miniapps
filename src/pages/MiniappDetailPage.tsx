@@ -3,7 +3,12 @@ import LoadingState from "../components/LoadingState";
 import ErrorState from "../components/ErrorState";
 import EmptyState from "../components/EmptyState";
 import StatusBadge from "../components/StatusBadge";
+import PermissionDialog from "../components/PermissionDialog";
+import MiniappLauncher from "../components/MiniappLauncher";
 import { useMiniappDetail } from "../hooks/useMiniappDetail";
+import { useMiniappLaunch } from "../hooks/useMiniappLaunch";
+import { Miniapp } from "../types/miniapp";
+import { PERMISSION_META } from "../utils/permissions";
 
 /**
  * TODO (candidate):
@@ -47,6 +52,143 @@ import { useMiniappDetail } from "../hooks/useMiniappDetail";
  *    - Call reportLifecycle() for each transition.
  */
 
+function MiniappDetailContent({ miniapp }: { miniapp: Miniapp }) {
+  const {
+    launchContext,
+    showPermissionDialog,
+    isRequestingPermissions,
+    permissionBlock,
+    permissionWarning,
+    openDisabled,
+    openDisabledReason,
+    handleOpenClick,
+    handlePermissionConfirm,
+    handlePermissionCancel,
+    handleCloseMiniapp,
+  } = useMiniappLaunch(miniapp);
+
+  const isRunning = launchContext?.lifecycle === "running";
+  const showOpenButton = !isRunning;
+
+  return (
+    <div className="miniapp-detail-page">
+      <Link to="/" className="miniapp-detail-page__back">
+        ← Back to catalog
+      </Link>
+
+      <header className="miniapp-detail-page__header">
+        <span className="miniapp-detail-page__icon" aria-hidden="true">
+          {miniapp.iconUrl}
+        </span>
+        <div>
+          <h2>{miniapp.name}</h2>
+          <div className="miniapp-detail-page__meta">
+            <StatusBadge status={miniapp.status} />
+            <span className="miniapp-detail-page__category">
+              {miniapp.category}
+            </span>
+            <span className="miniapp-detail-page__rating">
+              ★ {miniapp.rating.toFixed(1)}
+            </span>
+          </div>
+        </div>
+      </header>
+
+      <p className="miniapp-detail-page__description">
+        {miniapp.longDescription}
+      </p>
+
+      <dl className="miniapp-detail-page__details">
+        <div>
+          <dt>Version</dt>
+          <dd>{miniapp.version}</dd>
+        </div>
+        <div>
+          <dt>Permissions</dt>
+          <dd>
+            {miniapp.requiredPermissions.length > 0 ? (
+              <ul className="miniapp-detail-page__permission-list">
+                {miniapp.requiredPermissions.map((permission) => (
+                  <li key={permission}>
+                    <strong>{PERMISSION_META[permission].label}</strong>
+                    {PERMISSION_META[permission].critical && " (required)"}
+                    {" — "}
+                    {PERMISSION_META[permission].description}
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              "None required"
+            )}
+          </dd>
+        </div>
+        {miniapp.deepLink && (
+          <div>
+            <dt>Deep link</dt>
+            <dd className="miniapp-detail-page__deeplink">
+              {miniapp.deepLink}
+            </dd>
+          </div>
+        )}
+      </dl>
+
+      {permissionBlock && (
+        <div
+          className="miniapp-detail-page__alert miniapp-detail-page__alert--error"
+          role="alert"
+        >
+          {permissionBlock}
+        </div>
+      )}
+
+      {permissionWarning && (
+        <div
+          className="miniapp-detail-page__alert miniapp-detail-page__alert--warning"
+          role="status"
+        >
+          {permissionWarning}
+        </div>
+      )}
+
+      {showOpenButton && (
+        <div className="miniapp-detail-page__actions">
+          <button
+            type="button"
+            className="miniapp-detail-page__open"
+            onClick={handleOpenClick}
+            disabled={openDisabled}
+            aria-disabled={openDisabled}
+            aria-describedby={
+              openDisabledReason ? "open-disabled-reason" : undefined
+            }
+          >
+            Open miniapp
+          </button>
+          {openDisabledReason && (
+            <p
+              id="open-disabled-reason"
+              className="miniapp-detail-page__disabled-reason"
+            >
+              {openDisabledReason}
+            </p>
+          )}
+        </div>
+      )}
+
+      <MiniappLauncher context={launchContext} onClose={handleCloseMiniapp} />
+
+      {showPermissionDialog && (
+        <PermissionDialog
+          permissions={miniapp.requiredPermissions}
+          isSubmitting={isRequestingPermissions}
+          onConfirm={handlePermissionConfirm}
+          onCancel={handlePermissionCancel}
+        />
+      )}
+    </div>
+  );
+}
+
 function MiniappDetailPage() {
   const { id } = useParams<{ id: string }>();
   const { miniapp, status, error, retry } = useMiniappDetail(id);
@@ -88,58 +230,7 @@ function MiniappDetailPage() {
     );
   }
 
-  return (
-    <div className="miniapp-detail-page">
-      <Link to="/" className="miniapp-detail-page__back">
-        ← Back to catalog
-      </Link>
-
-      <header className="miniapp-detail-page__header">
-        <span className="miniapp-detail-page__icon" aria-hidden="true">
-          {miniapp.iconUrl}
-        </span>
-        <div>
-          <h2>{miniapp.name}</h2>
-          <div className="miniapp-detail-page__meta">
-            <StatusBadge status={miniapp.status} />
-            <span className="miniapp-detail-page__category">
-              {miniapp.category}
-            </span>
-            <span className="miniapp-detail-page__rating">
-              ★ {miniapp.rating.toFixed(1)}
-            </span>
-          </div>
-        </div>
-      </header>
-
-      <p className="miniapp-detail-page__description">
-        {miniapp.longDescription}
-      </p>
-
-      <dl className="miniapp-detail-page__details">
-        <div>
-          <dt>Version</dt>
-          <dd>{miniapp.version}</dd>
-        </div>
-        <div>
-          <dt>Permissions</dt>
-          <dd>
-            {miniapp.requiredPermissions.length > 0
-              ? miniapp.requiredPermissions.join(", ")
-              : "None required"}
-          </dd>
-        </div>
-        {miniapp.deepLink && (
-          <div>
-            <dt>Deep link</dt>
-            <dd className="miniapp-detail-page__deeplink">
-              {miniapp.deepLink}
-            </dd>
-          </div>
-        )}
-      </dl>
-    </div>
-  );
+  return <MiniappDetailContent miniapp={miniapp} />;
 }
 
 export default MiniappDetailPage;

@@ -1,0 +1,220 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { mockBoxoSdk } from "../sdk/mockBoxoSdk";
+import { useBoxoSdk } from "../context/BoxoSdkContext";
+import {
+  Miniapp,
+  MiniappLaunchContext,
+  MiniappPermission,
+} from "../types/miniapp";
+import {
+  buildCriticalDenialMessage,
+  buildOptionalDenialMessage,
+  evaluatePermissions,
+} from "../utils/permissions";
+
+const LAUNCH_DELAY_MS = 600;
+
+interface UseMiniappLaunchResult {
+  launchContext: MiniappLaunchContext | null;
+  showPermissionDialog: boolean;
+  isRequestingPermissions: boolean;
+  permissionBlock: string | null;
+  permissionWarning: string | null;
+  openDisabled: boolean;
+  openDisabledReason: string | null;
+  handleOpenClick: () => void;
+  handlePermissionConfirm: () => void;
+  handlePermissionCancel: () => void;
+  handleCloseMiniapp: () => void;
+}
+
+export function useMiniappLaunch(miniapp: Miniapp): UseMiniappLaunchResult {
+  const {
+    isInitialized,
+    launchContext: globalLaunchContext,
+    setLaunchContext,
+  } = useBoxoSdk();
+
+  const [launchContext, setLocalLaunchContext] =
+    useState<MiniappLaunchContext | null>(null);
+  const [showPermissionDialog, setShowPermissionDialog] = useState(false);
+  const [isRequestingPermissions, setIsRequestingPermissions] = useState(false);
+  const [permissionBlock, setPermissionBlock] = useState<string | null>(null);
+  const [permissionWarning, setPermissionWarning] = useState<string | null>(
+    null,
+  );
+  const launchInFlightRef = useRef(false);
+  const miniappIdRef = useRef(miniapp.id);
+
+  miniappIdRef.current = miniapp.id;
+
+  useEffect(() => {
+    if (globalLaunchContext?.miniappId === miniapp.id) {
+      setLocalLaunchContext(globalLaunchContext);
+    }
+  }, [globalLaunchContext, miniapp.id]);
+
+  useEffect(() => {
+    return () => {
+      setLaunchContext((prev) =>
+        prev?.miniappId === miniappIdRef.current ? null : prev,
+      );
+    };
+  }, [setLaunchContext]);
+
+  const openDisabledReason = useMemo(() => {
+    if (miniapp.status === "maintenance") {
+      return "This miniapp is under maintenance.";
+    }
+    if (miniapp.status === "coming_soon") {
+      return "This miniapp is coming soon.";
+    }
+    if (!isInitialized) {
+      return "Host SDK is unavailable. Browse only mode is active.";
+    }
+    if (launchContext?.lifecycle === "launching") {
+      return "Launch in progress...";
+    }
+    if (launchContext?.lifecycle === "running") {
+      return null;
+    }
+    return null;
+  }, [miniapp.status, isInitialized, launchContext?.lifecycle]);
+
+  const openDisabled = openDisabledReason !== null;
+
+  const updateLaunchContext = useCallback(
+    (next: MiniappLaunchContext | null) => {
+      setLocalLaunchContext(next);
+      setLaunchContext(next);
+    },
+    [setLaunchContext],
+  );
+
+  const proceedToLaunch = useCallback(
+    async (grantedPermissions: MiniappPermission[]) => {
+      if (launchInFlightRef.current) return;
+      launchInFlightRef.current = true;
+
+      const launching: MiniappLaunchContext = {
+        miniappId: miniapp.id,
+        lifecycle: "launching",
+        grantedPermissions,
+        startedAt: Date.now(),
+      };
+
+      updateLaunchContext(launching);
+      mockBoxoSdk.reportLifecycle(miniapp.id, "launching");
+
+      try {
+        await new Promise((resolve) => setTimeout(resolve, LAUNCH_DELAY_MS));
+
+        const running: MiniappLaunchContext = {
+          ...launching,
+          lifecycle: "running",
+        };
+
+        updateLaunchContext(running);
+        mockBoxoSdk.reportLifecycle(miniapp.id, "running");
+        mockBoxoSdk.sendEvent("open_miniapp", {
+          miniappId: miniapp.id,
+          grantedPermissions,
+        });
+      } catch (err: unknown) {
+        const message =
+          err instanceof Error ? err.message : "Failed to launch miniapp";
+        updateLaunchContext({
+          miniappId: miniapp.id,
+          lifecycle: "error",
+          grantedPermissions,
+          startedAt: launching.startedAt,
+          error: message,
+        });
+        mockBoxoSdk.reportLifecycle(miniapp.id, "error");
+      } finally {
+        launchInFlightRef.current = false;
+      }
+    },
+    [miniapp.id, updateLaunchContext],
+  );
+
+  const handleOpenClick = useCallback(() => {
+    if (openDisabled) return;
+
+    setPermissionBlock(null);
+    setPermissionWarning(null);
+
+    if (miniapp.requiredPermissions.length === 0) {
+      void proceedToLaunch([]);
+      return;
+    }
+
+    setShowPermissionDialog(true);
+  }, [openDisabled, miniapp.requiredPermissions, proceedToLaunch]);
+
+  const handlePermissionConfirm = useCallback(() => {
+    if (launchInFlightRef.current || isRequestingPermissions) return;
+
+    setIsRequestingPermissions(true);
+
+    mockBoxoSdk
+      .requestPermissions(miniapp.requiredPermissions)
+      .then((results) => {
+        const evaluation = evaluatePermissions(results);
+        setShowPermissionDialog(false);
+
+        if (!evaluation.canLaunch) {
+          setPermissionBlock(
+            buildCriticalDenialMessage(evaluation.deniedCritical),
+          );
+          return;
+        }
+
+        if (evaluation.deniedOptional.length > 0) {
+          setPermissionWarning(
+            buildOptionalDenialMessage(evaluation.deniedOptional),
+          );
+        }
+
+        return proceedToLaunch(evaluation.granted);
+      })
+      .catch((err: unknown) => {
+        setShowPermissionDialog(false);
+        const message =
+          err instanceof Error ? err.message : "Permission request failed";
+        setPermissionBlock(message);
+      })
+      .finally(() => {
+        setIsRequestingPermissions(false);
+      });
+  }, [isRequestingPermissions, miniapp.requiredPermissions, proceedToLaunch]);
+
+  const handlePermissionCancel = useCallback(() => {
+    if (isRequestingPermissions) return;
+    setShowPermissionDialog(false);
+    setPermissionBlock(
+      "Launch cancelled. Permissions are required to continue.",
+    );
+  }, [isRequestingPermissions]);
+
+  const handleCloseMiniapp = useCallback(() => {
+    updateLaunchContext(null);
+    mockBoxoSdk.reportLifecycle(miniapp.id, "idle");
+    setPermissionWarning(null);
+    setPermissionBlock(null);
+  }, [miniapp.id, updateLaunchContext]);
+
+  return {
+    launchContext,
+    showPermissionDialog,
+    isRequestingPermissions,
+    permissionBlock,
+    permissionWarning,
+    openDisabled,
+    openDisabledReason,
+    handleOpenClick,
+    handlePermissionConfirm,
+    handlePermissionCancel,
+    handleCloseMiniapp,
+  };
+}
