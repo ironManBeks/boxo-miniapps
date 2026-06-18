@@ -115,9 +115,7 @@ export function BoxoSdkProvider({ children }: { children: ReactNode }) {
     setStatus("initializing");
     setError(null);
 
-    getSdkInitPromise()
-      .then(applyInitSuccess)
-      .catch(applyInitFailure);
+    getSdkInitPromise().then(applyInitSuccess).catch(applyInitFailure);
   }, [applyInitSuccess, applyInitFailure]);
 
   const clearPendingDeeplink = useCallback(() => {
@@ -129,15 +127,18 @@ export function BoxoSdkProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!isInitialized) return;
 
-    const unsubscribeTheme = mockBoxoSdk.subscribe("theme_change", (payload) => {
-      if (!isThemeValue((payload as { theme?: unknown })?.theme)) return;
+    const unsubscribeTheme = mockBoxoSdk.subscribe(
+      "theme_change",
+      (payload) => {
+        if (!isThemeValue((payload as { theme?: unknown })?.theme)) return;
 
-      const nextTheme = (payload as { theme: "light" | "dark" }).theme;
-      setTheme(nextTheme);
-      setConfig((current) =>
-        current ? { ...current, theme: nextTheme } : current,
-      );
-    });
+        const nextTheme = (payload as { theme: "light" | "dark" }).theme;
+        setTheme(nextTheme);
+        setConfig((current) =>
+          current ? { ...current, theme: nextTheme } : current,
+        );
+      },
+    );
 
     const unsubscribeDeeplink = mockBoxoSdk.subscribe("deeplink", (payload) => {
       if (!isDeeplinkPayload(payload)) return;

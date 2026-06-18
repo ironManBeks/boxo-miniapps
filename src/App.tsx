@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { Routes, Route } from "react-router-dom";
 import MiniappListPage from "./pages/MiniappListPage";
 import MiniappDetailPage from "./pages/MiniappDetailPage";
@@ -33,8 +34,13 @@ import { BoxoSdkProvider, useBoxoSdk } from "./context/BoxoSdkContext";
 function AppContent() {
   const { theme } = useBoxoSdk();
 
+  useEffect(() => {
+    document.documentElement.classList.remove("theme-light", "theme-dark");
+    document.documentElement.classList.add(`theme-${theme}`);
+  }, [theme]);
+
   return (
-    <div className={`app-container theme-${theme}`}>
+    <div className="app-container">
       <SdkDegradedBoundary>
         <header className="app-header">
           <h1>Boxo Miniapp Hub</h1>
