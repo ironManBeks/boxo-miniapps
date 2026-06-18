@@ -4,6 +4,7 @@ interface CategoryFilterProps {
   categories: Array<{ category: MiniappCategory; count: number }>;
   selected: MiniappCategory | null;
   onChange: (category: MiniappCategory | null) => void;
+  isLoading?: boolean;
 }
 
 /**
@@ -18,7 +19,16 @@ function CategoryFilter({
   categories,
   selected,
   onChange,
+  isLoading = false,
 }: CategoryFilterProps) {
+  if (isLoading) {
+    return (
+      <div className="category-filter category-filter--loading" aria-busy="true">
+        <span className="category-filter__loading-text">Loading filters...</span>
+      </div>
+    );
+  }
+
   return (
     <div className="category-filter">
       <button

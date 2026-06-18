@@ -2,11 +2,14 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import MiniappCard from "../components/MiniappCard";
 import SearchBar from "../components/SearchBar";
+import CategoryFilter from "../components/CategoryFilter";
 import LoadingState from "../components/LoadingState";
 import ErrorState from "../components/ErrorState";
 import EmptyState from "../components/EmptyState";
+import { useCategories } from "../hooks/useCategories";
 import { useDebouncedValue } from "../hooks/useDebouncedValue";
 import { usePaginatedMiniapps } from "../hooks/usePaginatedMiniapps";
+import { MiniappCategory } from "../types/miniapp";
 
 /**
  * TODO (candidate):
@@ -45,12 +48,34 @@ import { usePaginatedMiniapps } from "../hooks/usePaginatedMiniapps";
  *    - Consider preserving scroll position on back navigation.
  */
 
+function getEmptyMessage(
+  search: string,
+  category: MiniappCategory | null,
+): string {
+  if (search && category) {
+    return `No miniapps match "${search}" in ${category}.`;
+  }
+  if (search) {
+    return `No miniapps match "${search}".`;
+  }
+  if (category) {
+    return `No miniapps in ${category}.`;
+  }
+  return "No miniapps found.";
+}
+
 function MiniappListPage() {
   const [searchInput, setSearchInput] = useState("");
+  const [selectedCategory, setSelectedCategory] =
+    useState<MiniappCategory | null>(null);
   const debouncedSearch = useDebouncedValue(searchInput);
+  const { categories, isLoading: categoriesLoading } = useCategories();
 
   const { items, total, hasMore, status, error, loadMore, retry } =
-    usePaginatedMiniapps({ search: debouncedSearch });
+    usePaginatedMiniapps({
+      search: debouncedSearch,
+      category: selectedCategory,
+    });
 
   const isInitialLoading = status === "loading" && items.length === 0;
   const isLoadingMore = status === "loading-more";
@@ -59,6 +84,12 @@ function MiniappListPage() {
     <div className="miniapp-list-page">
       <h2>Miniapps</h2>
       <SearchBar value={searchInput} onChange={setSearchInput} />
+      <CategoryFilter
+        categories={categories}
+        selected={selectedCategory}
+        onChange={setSelectedCategory}
+        isLoading={categoriesLoading}
+      />
 
       {isInitialLoading ? (
         <LoadingState />
@@ -66,11 +97,7 @@ function MiniappListPage() {
         <ErrorState message={error ?? undefined} onRetry={retry} />
       ) : items.length === 0 ? (
         <EmptyState
-          message={
-            debouncedSearch
-              ? `No miniapps match "${debouncedSearch}".`
-              : "No miniapps found."
-          }
+          message={getEmptyMessage(debouncedSearch, selectedCategory)}
         />
       ) : (
         <>

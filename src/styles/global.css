@@ -243,6 +243,16 @@ body {
   border-color: var(--accent);
 }
 
+.category-filter--loading {
+  min-height: 36px;
+  align-items: center;
+}
+
+.category-filter__loading-text {
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+}
+
 .status-badge {
   display: inline-block;
   padding: 2px 8px;
