@@ -1,8 +1,11 @@
+import { useState } from "react";
 import { Link } from "react-router-dom";
 import MiniappCard from "../components/MiniappCard";
+import SearchBar from "../components/SearchBar";
 import LoadingState from "../components/LoadingState";
 import ErrorState from "../components/ErrorState";
 import EmptyState from "../components/EmptyState";
+import { useDebouncedValue } from "../hooks/useDebouncedValue";
 import { usePaginatedMiniapps } from "../hooks/usePaginatedMiniapps";
 
 /**
@@ -43,36 +46,32 @@ import { usePaginatedMiniapps } from "../hooks/usePaginatedMiniapps";
  */
 
 function MiniappListPage() {
+  const [searchInput, setSearchInput] = useState("");
+  const debouncedSearch = useDebouncedValue(searchInput);
+
   const { items, total, hasMore, status, error, loadMore, retry } =
-    usePaginatedMiniapps();
+    usePaginatedMiniapps({ search: debouncedSearch });
 
   const isInitialLoading = status === "loading" && items.length === 0;
   const isLoadingMore = status === "loading-more";
 
-  if (isInitialLoading) {
-    return (
-      <div className="miniapp-list-page">
-        <h2>Miniapps</h2>
-        <LoadingState />
-      </div>
-    );
-  }
-
-  if (status === "error" && items.length === 0) {
-    return (
-      <div className="miniapp-list-page">
-        <h2>Miniapps</h2>
-        <ErrorState message={error ?? undefined} onRetry={retry} />
-      </div>
-    );
-  }
-
   return (
     <div className="miniapp-list-page">
       <h2>Miniapps</h2>
+      <SearchBar value={searchInput} onChange={setSearchInput} />
 
-      {items.length === 0 ? (
-        <EmptyState message="No miniapps found." />
+      {isInitialLoading ? (
+        <LoadingState />
+      ) : status === "error" && items.length === 0 ? (
+        <ErrorState message={error ?? undefined} onRetry={retry} />
+      ) : items.length === 0 ? (
+        <EmptyState
+          message={
+            debouncedSearch
+              ? `No miniapps match "${debouncedSearch}".`
+              : "No miniapps found."
+          }
+        />
       ) : (
         <>
           <p className="miniapp-list-page__count">
