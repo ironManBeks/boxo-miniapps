@@ -66,12 +66,14 @@ function MiniappDetailContent({ miniapp }: { miniapp: Miniapp }) {
     handlePermissionConfirm,
     handlePermissionCancel,
     handleCloseMiniapp,
+    handleRetryLaunch,
   } = useMiniappLaunch(miniapp);
 
-  const isRunning =
+  const isActiveSession =
+    launchContext?.lifecycle === "launching" ||
     launchContext?.lifecycle === "running" ||
     launchContext?.lifecycle === "suspended";
-  const showOpenButton = !isRunning;
+  const showOpenButton = !isActiveSession;
 
   return (
     <div className="miniapp-detail-page">
@@ -166,7 +168,7 @@ function MiniappDetailContent({ miniapp }: { miniapp: Miniapp }) {
         </div>
       )}
 
-      {permissionWarning && !isRunning && (
+      {permissionWarning && !isActiveSession && (
         <div
           className="miniapp-detail-page__alert miniapp-detail-page__alert--warning"
           role="status"
@@ -204,6 +206,7 @@ function MiniappDetailContent({ miniapp }: { miniapp: Miniapp }) {
         context={launchContext}
         limitationMessage={permissionWarning}
         onClose={handleCloseMiniapp}
+        onRetry={handleRetryLaunch}
       />
 
       {showPermissionDialog && (

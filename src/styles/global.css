@@ -646,6 +646,25 @@ body {
   font-weight: 500;
 }
 
+.miniapp-launcher__hint {
+  margin-top: 6px;
+  font-size: 0.8125rem;
+  line-height: 1.4;
+  opacity: 0.9;
+}
+
+.miniapp-launcher__spinner {
+  display: inline-block;
+  width: 20px;
+  height: 20px;
+  margin-bottom: 10px;
+  border: 2px solid currentColor;
+  border-top-color: transparent;
+  border-radius: 50%;
+  animation: spin 0.7s linear infinite;
+  opacity: 0.8;
+}
+
 .miniapp-launcher__limitation {
   margin-top: 8px;
   font-size: 0.8125rem;
@@ -665,6 +684,11 @@ body {
   cursor: pointer;
 }
 
+.miniapp-launcher__close--secondary {
+  margin-top: 8px;
+  opacity: 0.85;
+}
+
 .miniapp-launcher--launching {
   background: #dbeafe;
   color: #1e40af;
@@ -678,6 +702,8 @@ body {
 .miniapp-launcher--suspended {
   background: #fef3c7;
   color: #92400e;
+  opacity: 0.92;
+  border: 1px dashed #d97706;
 }
 
 .miniapp-launcher--error {

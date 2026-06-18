@@ -28,6 +28,7 @@ interface UseMiniappLaunchResult {
   handlePermissionConfirm: () => void;
   handlePermissionCancel: () => void;
   handleCloseMiniapp: () => void;
+  handleRetryLaunch: () => void;
 }
 
 export function useMiniappLaunch(miniapp: Miniapp): UseMiniappLaunchResult {
@@ -80,11 +81,14 @@ export function useMiniappLaunch(miniapp: Miniapp): UseMiniappLaunchResult {
     if (!isInitialized) {
       return "Host SDK is unavailable. Browse only mode is active.";
     }
-    if (launchContext?.lifecycle === "launching") {
-      return "Launch in progress...";
-    }
-    if (launchContext?.lifecycle === "running") {
-      return null;
+    if (
+      launchContext?.lifecycle === "launching" ||
+      launchContext?.lifecycle === "running" ||
+      launchContext?.lifecycle === "suspended"
+    ) {
+      return launchContext.lifecycle === "launching"
+        ? "Launch in progress..."
+        : null;
     }
     return null;
   }, [miniapp.status, isInitialized, launchContext?.lifecycle]);
@@ -274,6 +278,12 @@ export function useMiniappLaunch(miniapp: Miniapp): UseMiniappLaunchResult {
     processedDeeplinkRef.current = null;
   }, [miniapp.id, updateLaunchContext]);
 
+  const handleRetryLaunch = useCallback(() => {
+    updateLaunchContext(null);
+    setPermissionBlock(null);
+    triggerLaunch();
+  }, [updateLaunchContext, triggerLaunch]);
+
   return {
     launchContext,
     activeDeeplink,
@@ -287,5 +297,6 @@ export function useMiniappLaunch(miniapp: Miniapp): UseMiniappLaunchResult {
     handlePermissionConfirm,
     handlePermissionCancel,
     handleCloseMiniapp,
+    handleRetryLaunch,
   };
 }

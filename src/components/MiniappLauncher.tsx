@@ -4,6 +4,7 @@ interface MiniappLauncherProps {
   context: MiniappLaunchContext | null;
   limitationMessage?: string | null;
   onClose?: () => void;
+  onRetry?: () => void;
 }
 
 /**
@@ -25,6 +26,7 @@ function MiniappLauncher({
   context,
   limitationMessage,
   onClose,
+  onRetry,
 }: MiniappLauncherProps) {
   if (!context || context.lifecycle === "idle") {
     return null;
@@ -34,35 +36,64 @@ function MiniappLauncher({
     Exclude<MiniappLaunchContext["lifecycle"], "idle">,
     string
   > = {
-    launching: "Launching miniapp...",
+    launching: "Launching...",
     running: "Miniapp is running",
-    suspended: "Paused by host app",
+    suspended: "App paused by host",
     error: context.error ?? "Launch failed",
   };
 
+  const showLimitation =
+    limitationMessage &&
+    (context.lifecycle === "running" || context.lifecycle === "suspended");
+
   return (
-    <div className={`miniapp-launcher miniapp-launcher--${context.lifecycle}`}>
+    <div
+      className={`miniapp-launcher miniapp-launcher--${context.lifecycle}`}
+      aria-live="polite"
+    >
+      {context.lifecycle === "launching" && (
+        <span className="miniapp-launcher__spinner" aria-hidden="true" />
+      )}
+
       <p className="miniapp-launcher__message">{messages[context.lifecycle]}</p>
-      {limitationMessage &&
-        (context.lifecycle === "running" ||
-          context.lifecycle === "suspended") && (
-          <p className="miniapp-launcher__limitation" role="status">
-            {limitationMessage}
-          </p>
+
+      {context.lifecycle === "suspended" && (
+        <p className="miniapp-launcher__hint">
+          The host app went to the background. Your session is preserved.
+        </p>
+      )}
+
+      {showLimitation && (
+        <p className="miniapp-launcher__limitation" role="status">
+          {limitationMessage}
+        </p>
+      )}
+
+      {(context.lifecycle === "running" || context.lifecycle === "suspended") &&
+        onClose && (
+          <button
+            type="button"
+            className="miniapp-launcher__close"
+            onClick={onClose}
+          >
+            Close miniapp
+          </button>
         )}
-      {context.lifecycle === "running" && onClose && (
+
+      {context.lifecycle === "error" && onRetry && (
         <button
           type="button"
           className="miniapp-launcher__close"
-          onClick={onClose}
+          onClick={onRetry}
         >
-          Close miniapp
+          Try again
         </button>
       )}
+
       {context.lifecycle === "error" && onClose && (
         <button
           type="button"
-          className="miniapp-launcher__close"
+          className="miniapp-launcher__close miniapp-launcher__close--secondary"
           onClick={onClose}
         >
           Dismiss
