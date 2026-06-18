@@ -29,6 +29,8 @@ let sdkInitPromise: Promise<SdkConfig> | null = null;
 
 /**
  * Returns a shared init promise so StrictMode double-mount only triggers one init.
+ * Kept at module scope (not in React state) because init is a side effect that
+ * must survive component mount/unmount cycles in development.
  */
 export function getSdkInitPromise(): Promise<SdkConfig> {
   if (!sdkInitPromise) {

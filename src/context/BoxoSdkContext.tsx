@@ -1,3 +1,19 @@
+/**
+ * Global SDK state: React Context + useBoxoSdk() hook.
+ *
+ * Why Context (not prop drilling):
+ * - SDK config, theme, and launch lifecycle are needed across routes
+ *   (list page, detail page, launcher) without threading props through every layer.
+ *
+ * Why a custom hook:
+ * - Hides context plumbing and enforces that consumers live inside BoxoSdkProvider.
+ *
+ * StrictMode:
+ * - Init is deduplicated via a module-level promise in sdkInit.ts so double-mount
+ *   in dev does not call mockBoxoSdk.init() twice.
+ * - Effect cleanups use a cancelled flag so the first StrictMode pass does not
+ *   apply stale state after unmount.
+ */
 import {
   createContext,
   useContext,
