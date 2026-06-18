@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { isAbortError } from "../api/abortable";
 import { fetchMiniappById } from "../api/miniappApi";
 import { Miniapp } from "../types/miniapp";
 
@@ -17,18 +18,21 @@ export function useMiniappDetail(
   const [miniapp, setMiniapp] = useState<Miniapp | null>(null);
   const [status, setStatus] = useState<DetailStatus>("loading");
   const [error, setError] = useState<string | null>(null);
-  const requestIdRef = useRef(0);
+  const abortRef = useRef<AbortController | null>(null);
 
   const loadMiniapp = useCallback(async (miniappId: string) => {
-    const requestId = ++requestIdRef.current;
+    abortRef.current?.abort();
+    const controller = new AbortController();
+    abortRef.current = controller;
+
     setStatus("loading");
     setError(null);
     setMiniapp(null);
 
     try {
-      const result = await fetchMiniappById(miniappId);
+      const result = await fetchMiniappById(miniappId, controller.signal);
 
-      if (requestId !== requestIdRef.current) return;
+      if (controller.signal.aborted) return;
 
       if (!result) {
         setStatus("not-found");
@@ -38,7 +42,7 @@ export function useMiniappDetail(
       setMiniapp(result);
       setStatus("success");
     } catch (err: unknown) {
-      if (requestId !== requestIdRef.current) return;
+      if (isAbortError(err) || controller.signal.aborted) return;
 
       const message =
         err instanceof Error ? err.message : "Failed to load miniapp";
@@ -49,6 +53,7 @@ export function useMiniappDetail(
 
   useEffect(() => {
     if (!id) {
+      abortRef.current?.abort();
       setMiniapp(null);
       setStatus("not-found");
       setError(null);
@@ -58,13 +63,12 @@ export function useMiniappDetail(
     loadMiniapp(id);
 
     return () => {
-      requestIdRef.current += 1;
+      abortRef.current?.abort();
     };
   }, [id, loadMiniapp]);
 
   const retry = useCallback(() => {
     if (!id) return;
-    requestIdRef.current += 1;
     loadMiniapp(id);
   }, [id, loadMiniapp]);
 

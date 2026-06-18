@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { isAbortError } from "../api/abortable";
 import { fetchCategories } from "../api/miniappApi";
 import { MiniappCategory } from "../types/miniapp";
 
@@ -12,18 +13,19 @@ export function useCategories() {
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
-    let cancelled = false;
+    const controller = new AbortController();
 
-    fetchCategories().then((data) => {
-      if (!cancelled) {
+    fetchCategories(controller.signal)
+      .then((data) => {
         setCategories(data);
         setIsLoading(false);
-      }
-    });
+      })
+      .catch((err: unknown) => {
+        if (isAbortError(err)) return;
+        setIsLoading(false);
+      });
 
-    return () => {
-      cancelled = true;
-    };
+    return () => controller.abort();
   }, []);
 
   return { categories, isLoading };

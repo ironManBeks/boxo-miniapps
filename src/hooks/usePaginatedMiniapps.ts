@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { isAbortError } from "../api/abortable";
 import { fetchMiniapps } from "../api/miniappApi";
 import { Miniapp, MiniappCategory } from "../types/miniapp";
 
@@ -31,8 +32,7 @@ export function usePaginatedMiniapps(
   const [status, setStatus] = useState<FetchStatus>("loading");
   const [error, setError] = useState<string | null>(null);
 
-  const requestIdRef = useRef(0);
-  const inFlightRef = useRef(false);
+  const abortRef = useRef<AbortController | null>(null);
   const pageRef = useRef(1);
   const itemsRef = useRef<Miniapp[]>([]);
 
@@ -41,10 +41,10 @@ export function usePaginatedMiniapps(
 
   const loadPage = useCallback(
     async (pageToFetch: number, append: boolean) => {
-      if (inFlightRef.current) return;
+      abortRef.current?.abort();
+      const controller = new AbortController();
+      abortRef.current = controller;
 
-      const requestId = ++requestIdRef.current;
-      inFlightRef.current = true;
       setStatus(append ? "loading-more" : "loading");
       setError(null);
 
@@ -53,9 +53,10 @@ export function usePaginatedMiniapps(
           page: pageToFetch,
           search,
           category,
+          signal: controller.signal,
         });
 
-        if (requestId !== requestIdRef.current) return;
+        if (controller.signal.aborted) return;
 
         setItems((current) =>
           append ? [...current, ...response.items] : response.items,
@@ -65,24 +66,19 @@ export function usePaginatedMiniapps(
         setTotal(response.total);
         setStatus("success");
       } catch (err: unknown) {
-        if (requestId !== requestIdRef.current) return;
+        if (isAbortError(err) || controller.signal.aborted) return;
 
         const message =
           err instanceof Error ? err.message : "Failed to load miniapps";
         setError(message);
         setStatus("error");
-      } finally {
-        if (requestId === requestIdRef.current) {
-          inFlightRef.current = false;
-        }
       }
     },
     [search, category],
   );
 
   useEffect(() => {
-    requestIdRef.current += 1;
-    inFlightRef.current = false;
+    abortRef.current?.abort();
     setItems([]);
     setPage(1);
     setHasMore(false);
@@ -90,20 +86,18 @@ export function usePaginatedMiniapps(
     loadPage(1, false);
 
     return () => {
-      requestIdRef.current += 1;
+      abortRef.current?.abort();
     };
   }, [loadPage]);
 
   const loadMore = useCallback(() => {
-    if (!hasMore || inFlightRef.current || status === "loading") return;
+    if (!hasMore) return;
     loadPage(pageRef.current + 1, true);
-  }, [hasMore, status, loadPage]);
+  }, [hasMore, loadPage]);
 
   const retry = useCallback(() => {
     const append = itemsRef.current.length > 0;
     const pageToFetch = append ? pageRef.current + 1 : 1;
-    requestIdRef.current += 1;
-    inFlightRef.current = false;
     loadPage(pageToFetch, append);
   }, [loadPage]);
 
