@@ -46,6 +46,7 @@ interface BoxoSdkContextValue {
   launchContext: MiniappLaunchContext | null;
   setLaunchContext: Dispatch<SetStateAction<MiniappLaunchContext | null>>;
   pendingDeeplink: DeeplinkPayload | null;
+  clearPendingDeeplink: () => void;
   retryInit: () => void;
 }
 
@@ -119,6 +120,10 @@ export function BoxoSdkProvider({ children }: { children: ReactNode }) {
       .catch(applyInitFailure);
   }, [applyInitSuccess, applyInitFailure]);
 
+  const clearPendingDeeplink = useCallback(() => {
+    setPendingDeeplink(null);
+  }, []);
+
   const isInitialized = status === "ready";
 
   useEffect(() => {
@@ -175,6 +180,7 @@ export function BoxoSdkProvider({ children }: { children: ReactNode }) {
       launchContext,
       setLaunchContext,
       pendingDeeplink,
+      clearPendingDeeplink,
       retryInit,
     }),
     [
@@ -185,6 +191,7 @@ export function BoxoSdkProvider({ children }: { children: ReactNode }) {
       theme,
       launchContext,
       pendingDeeplink,
+      clearPendingDeeplink,
       retryInit,
     ],
   );

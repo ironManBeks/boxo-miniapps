@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { mockBoxoSdk } from "../sdk/mockBoxoSdk";
 import { useBoxoSdk } from "../context/BoxoSdkContext";
 import {
+  DeeplinkPayload,
   Miniapp,
   MiniappLaunchContext,
   MiniappPermission,
@@ -16,6 +17,7 @@ const LAUNCH_DELAY_MS = 600;
 
 interface UseMiniappLaunchResult {
   launchContext: MiniappLaunchContext | null;
+  activeDeeplink: DeeplinkPayload | null;
   showPermissionDialog: boolean;
   isRequestingPermissions: boolean;
   permissionBlock: string | null;
@@ -33,10 +35,15 @@ export function useMiniappLaunch(miniapp: Miniapp): UseMiniappLaunchResult {
     isInitialized,
     launchContext: globalLaunchContext,
     setLaunchContext,
+    pendingDeeplink,
+    clearPendingDeeplink,
   } = useBoxoSdk();
 
   const [launchContext, setLocalLaunchContext] =
     useState<MiniappLaunchContext | null>(null);
+  const [activeDeeplink, setActiveDeeplink] = useState<DeeplinkPayload | null>(
+    null,
+  );
   const [showPermissionDialog, setShowPermissionDialog] = useState(false);
   const [isRequestingPermissions, setIsRequestingPermissions] = useState(false);
   const [permissionBlock, setPermissionBlock] = useState<string | null>(null);
@@ -45,6 +52,7 @@ export function useMiniappLaunch(miniapp: Miniapp): UseMiniappLaunchResult {
   );
   const launchInFlightRef = useRef(false);
   const miniappIdRef = useRef(miniapp.id);
+  const processedDeeplinkRef = useRef<string | null>(null);
 
   miniappIdRef.current = miniapp.id;
 
@@ -119,6 +127,7 @@ export function useMiniappLaunch(miniapp: Miniapp): UseMiniappLaunchResult {
         mockBoxoSdk.sendEvent("open_miniapp", {
           miniappId: miniapp.id,
           grantedPermissions,
+          deeplink: activeDeeplink ?? undefined,
         });
       } catch (err: unknown) {
         const message =
@@ -135,22 +144,81 @@ export function useMiniappLaunch(miniapp: Miniapp): UseMiniappLaunchResult {
         launchInFlightRef.current = false;
       }
     },
-    [miniapp.id, updateLaunchContext],
+    [miniapp.id, updateLaunchContext, activeDeeplink],
   );
 
-  const handleOpenClick = useCallback(() => {
-    if (openDisabled) return;
+  const triggerLaunch = useCallback(() => {
+    if (miniapp.status !== "available" || !isInitialized) {
+      return false;
+    }
+
+    if (
+      launchInFlightRef.current ||
+      launchContext?.lifecycle === "launching" ||
+      launchContext?.lifecycle === "running"
+    ) {
+      return false;
+    }
 
     setPermissionBlock(null);
     setPermissionWarning(null);
 
     if (miniapp.requiredPermissions.length === 0) {
       void proceedToLaunch([]);
-      return;
+      return true;
     }
 
     setShowPermissionDialog(true);
-  }, [openDisabled, miniapp.requiredPermissions, proceedToLaunch]);
+    return true;
+  }, [
+    miniapp.status,
+    miniapp.requiredPermissions,
+    isInitialized,
+    launchContext?.lifecycle,
+    proceedToLaunch,
+  ]);
+
+  const handleOpenClick = useCallback(() => {
+    if (openDisabled) return;
+    triggerLaunch();
+  }, [openDisabled, triggerLaunch]);
+
+  useEffect(() => {
+    if (!pendingDeeplink || pendingDeeplink.miniappId !== miniapp.id) {
+      return;
+    }
+
+    const deeplinkKey = JSON.stringify(pendingDeeplink);
+    if (processedDeeplinkRef.current === deeplinkKey) {
+      return;
+    }
+
+    processedDeeplinkRef.current = deeplinkKey;
+    console.log({ pendingDeeplink });
+    setActiveDeeplink(pendingDeeplink);
+    clearPendingDeeplink();
+
+    if (miniapp.status !== "available") {
+      setPermissionBlock(
+        "Host deeplink received, but this miniapp is not available to launch.",
+      );
+      return;
+    }
+
+    if (!isInitialized) {
+      setPermissionBlock("Host deeplink received, but the SDK is unavailable.");
+      return;
+    }
+
+    triggerLaunch();
+  }, [
+    pendingDeeplink,
+    miniapp.id,
+    miniapp.status,
+    isInitialized,
+    clearPendingDeeplink,
+    triggerLaunch,
+  ]);
 
   const handlePermissionConfirm = useCallback(() => {
     if (launchInFlightRef.current || isRequestingPermissions) return;
@@ -202,10 +270,13 @@ export function useMiniappLaunch(miniapp: Miniapp): UseMiniappLaunchResult {
     mockBoxoSdk.reportLifecycle(miniapp.id, "idle");
     setPermissionWarning(null);
     setPermissionBlock(null);
+    setActiveDeeplink(null);
+    processedDeeplinkRef.current = null;
   }, [miniapp.id, updateLaunchContext]);
 
   return {
     launchContext,
+    activeDeeplink,
     showPermissionDialog,
     isRequestingPermissions,
     permissionBlock,

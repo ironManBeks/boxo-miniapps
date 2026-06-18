@@ -616,6 +616,23 @@ body {
   border: 1px solid #fcd34d;
 }
 
+.miniapp-detail-page__alert--deeplink {
+  background: #dbeafe;
+  color: #1e40af;
+  border: 1px solid #93c5fd;
+}
+
+.miniapp-detail-page__deeplink-title {
+  font-weight: 600;
+  margin-bottom: 6px;
+}
+
+.miniapp-detail-page__alert--deeplink code {
+  font-family: ui-monospace, monospace;
+  font-size: 0.8125rem;
+  word-break: break-all;
+}
+
 /* === Miniapp Launcher states === */
 .miniapp-launcher {
   padding: 16px;
@@ -627,6 +644,13 @@ body {
 .miniapp-launcher__message {
   font-size: 0.9375rem;
   font-weight: 500;
+}
+
+.miniapp-launcher__limitation {
+  margin-top: 8px;
+  font-size: 0.8125rem;
+  line-height: 1.4;
+  opacity: 0.9;
 }
 
 .miniapp-launcher__close {

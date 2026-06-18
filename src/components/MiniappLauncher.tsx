@@ -2,6 +2,7 @@ import { MiniappLaunchContext } from "../types/miniapp";
 
 interface MiniappLauncherProps {
   context: MiniappLaunchContext | null;
+  limitationMessage?: string | null;
   onClose?: () => void;
 }
 
@@ -20,7 +21,11 @@ interface MiniappLauncherProps {
  * This is where you demonstrate state machine thinking.
  * Consider: can you go from "running" back to "launching"? What transitions are valid?
  */
-function MiniappLauncher({ context, onClose }: MiniappLauncherProps) {
+function MiniappLauncher({
+  context,
+  limitationMessage,
+  onClose,
+}: MiniappLauncherProps) {
   if (!context || context.lifecycle === "idle") {
     return null;
   }
@@ -38,6 +43,13 @@ function MiniappLauncher({ context, onClose }: MiniappLauncherProps) {
   return (
     <div className={`miniapp-launcher miniapp-launcher--${context.lifecycle}`}>
       <p className="miniapp-launcher__message">{messages[context.lifecycle]}</p>
+      {limitationMessage &&
+        (context.lifecycle === "running" ||
+          context.lifecycle === "suspended") && (
+          <p className="miniapp-launcher__limitation" role="status">
+            {limitationMessage}
+          </p>
+        )}
       {context.lifecycle === "running" && onClose && (
         <button
           type="button"

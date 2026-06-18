@@ -55,6 +55,7 @@ import { PERMISSION_META } from "../utils/permissions";
 function MiniappDetailContent({ miniapp }: { miniapp: Miniapp }) {
   const {
     launchContext,
+    activeDeeplink,
     showPermissionDialog,
     isRequestingPermissions,
     permissionBlock,
@@ -67,7 +68,9 @@ function MiniappDetailContent({ miniapp }: { miniapp: Miniapp }) {
     handleCloseMiniapp,
   } = useMiniappLaunch(miniapp);
 
-  const isRunning = launchContext?.lifecycle === "running";
+  const isRunning =
+    launchContext?.lifecycle === "running" ||
+    launchContext?.lifecycle === "suspended";
   const showOpenButton = !isRunning;
 
   return (
@@ -132,6 +135,28 @@ function MiniappDetailContent({ miniapp }: { miniapp: Miniapp }) {
         )}
       </dl>
 
+      {activeDeeplink && (
+        <div
+          className="miniapp-detail-page__alert miniapp-detail-page__alert--deeplink"
+          role="status"
+        >
+          <p className="miniapp-detail-page__deeplink-title">
+            Host deeplink received
+          </p>
+          {activeDeeplink.path && (
+            <p>
+              Path: <code>{activeDeeplink.path}</code>
+            </p>
+          )}
+          {activeDeeplink.params &&
+            Object.keys(activeDeeplink.params).length > 0 && (
+              <p>
+                Params: <code>{JSON.stringify(activeDeeplink.params)}</code>
+              </p>
+            )}
+        </div>
+      )}
+
       {permissionBlock && (
         <div
           className="miniapp-detail-page__alert miniapp-detail-page__alert--error"
@@ -141,7 +166,7 @@ function MiniappDetailContent({ miniapp }: { miniapp: Miniapp }) {
         </div>
       )}
 
-      {permissionWarning && (
+      {permissionWarning && !isRunning && (
         <div
           className="miniapp-detail-page__alert miniapp-detail-page__alert--warning"
           role="status"
@@ -175,7 +200,11 @@ function MiniappDetailContent({ miniapp }: { miniapp: Miniapp }) {
         </div>
       )}
 
-      <MiniappLauncher context={launchContext} onClose={handleCloseMiniapp} />
+      <MiniappLauncher
+        context={launchContext}
+        limitationMessage={permissionWarning}
+        onClose={handleCloseMiniapp}
+      />
 
       {showPermissionDialog && (
         <PermissionDialog
